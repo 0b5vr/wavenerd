@@ -4,9 +4,9 @@ import { wrapShader } from './wrapShader';
 import { glWaitGPUCommandsCompleteAsync } from '../utils/glWaitGPUCommandsCompleteAsync';
 import { lazyProgram } from './utils/lazyProgram';
 import { TextureUploader } from './TextureUploader';
-import { WavenerdTextureStoreEntry } from '../WavenerdTextureStoreEntry';
+import { type WavenerdTextureStoreEntry } from '../WavenerdTextureStoreEntry';
 import { BLOCK_SIZE } from '../constants';
-import { RenderUniforms } from './RenderUniforms';
+import { type RenderUniforms } from './RenderUniforms';
 
 // -- utils ----------------------------------------------------------------------------------------
 function createQuadBuffer(gl: WebGL2RenderingContext): WebGLBuffer {

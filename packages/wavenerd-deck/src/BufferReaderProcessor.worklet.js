@@ -1,5 +1,3 @@
-/* eslint-disable */
-
 const BLOCK_SIZE = 128;
 const CHANNELS = 2;
 const BLOCKS_PER_CHANNEL = 256;

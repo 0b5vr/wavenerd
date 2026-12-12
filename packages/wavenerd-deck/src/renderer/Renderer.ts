@@ -1,8 +1,8 @@
 // @ts-expect-error - This will be handled by esbuild-plugin-inline-worker
 import Worker from './RendererWorker.worker';
-import { RendererResponseData } from './RendererResponseData';
-import { RendererRequestData } from './RendererRequestData';
-import { RenderUniforms } from './RenderUniforms';
+import { type RendererResponseData } from './RendererResponseData';
+import { type RendererRequestData } from './RendererRequestData';
+import { type RenderUniforms } from './RenderUniforms';
 
 export class Renderer {
   private worker: Worker;

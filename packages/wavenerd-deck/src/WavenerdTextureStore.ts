@@ -1,4 +1,4 @@
-import { WavenerdTextureStoreEntry, WavenerdTextureStoreImageEntry, WavenerdTextureStoreSampleEntry, WavenerdTextureStoreWavetableEntry } from './WavenerdTextureStoreEntry';
+import { type WavenerdTextureStoreEntry, type WavenerdTextureStoreImageEntry, type WavenerdTextureStoreSampleEntry, type WavenerdTextureStoreWavetableEntry } from './WavenerdTextureStoreEntry';
 import { Observable } from './utils/Observable';
 
 type WavenerdTextureStoreEntryType = WavenerdTextureStoreEntry['type'];

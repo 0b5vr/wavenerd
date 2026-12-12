@@ -1,4 +1,4 @@
-import { WavenerdClock } from './WavenerdClock';
+import { type WavenerdClock } from './WavenerdClock';
 import { mod } from './utils/mod';
 
 export interface WavenerdClockV1CompatResult {

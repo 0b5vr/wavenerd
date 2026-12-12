@@ -1,5 +1,5 @@
-import { WavenerdTextureStoreEntry } from '../WavenerdTextureStoreEntry';
-import { RenderUniforms } from './RenderUniforms';
+import { type WavenerdTextureStoreEntry } from '../WavenerdTextureStoreEntry';
+import { type RenderUniforms } from './RenderUniforms';
 
 export type RendererRequestData = (
   | { type: 'dispose' }

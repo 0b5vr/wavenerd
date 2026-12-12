@@ -1,12 +1,12 @@
 import { Renderer } from './renderer/Renderer';
-import { WavenerdClock } from './WavenerdClock';
+import { type WavenerdClock } from './WavenerdClock';
 import { wavenerdClockV1Compat } from './wavenerdClockV1Compat';
 import { BufferReaderNode } from './BufferReaderNode';
 import { Observable } from './utils/Observable';
-import { WavenerdTextureStore } from './WavenerdTextureStore';
+import { type WavenerdTextureStore } from './WavenerdTextureStore';
 import { WavenerdDeckParam } from './WavenerdDeckParam';
 import { BLOCK_SIZE } from './constants';
-import { RenderUniforms } from './renderer/RenderUniforms';
+import { type RenderUniforms } from './renderer/RenderUniforms';
 import { BEAT_SEGMENTS_PER_RENDER } from './renderer/wrapShaderV2';
 import { ceilWithTolerance } from './utils/ceilWithTolerance';
 

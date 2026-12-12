@@ -1,4 +1,4 @@
-import { ShaderVersion, parseShaderVersion } from './parseShaderVersion';
+import { type ShaderVersion, parseShaderVersion } from './parseShaderVersion';
 import { wrapShaderV1 } from './wrapShaderV1';
 import { wrapShaderV2 } from './wrapShaderV2';
 

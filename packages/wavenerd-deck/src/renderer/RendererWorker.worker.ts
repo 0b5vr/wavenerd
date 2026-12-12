@@ -1,6 +1,6 @@
 import { RendererImpl } from './RendererImpl';
-import { RendererRequestData } from './RendererRequestData';
-import { RendererResponseData } from './RendererResponseData';
+import { type RendererRequestData } from './RendererRequestData';
+import { type RendererResponseData } from './RendererResponseData';
 
 const canvas = new OffscreenCanvas(4, 4);
 const gl = canvas.getContext('webgl2')!;
