@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<body>
+  <textarea cols="100" rows="40" id="textarea">
+  </textarea><br />
+  <label for="selectExample">Example</label> <select id="selectExample">
+    <option value="./example-v2.frag">example-v2.frag (shader version 2)</option>
+    <option value="./example.frag">example.frag (shader version 1)</option>
+  </select><br />
+  BPM: <input id="inputBpm" type="number" value="190" /><br />
+  Beats per bar: <input id="inputBeatsPerBar" type="number" value="4" min="1" step="1" /><br />
+  <button id="buttonPlay">Play</button>
+  <button id="buttonPause" disabled>Pause</button>
+  <button id="buttonRewind">Rewind</button><br />
+  <span id="spanTransport">Transport: ----</span><br />
+  <button id="buttonCompile">Compile</button>
+  <button id="buttonApplyCue" disabled>Apply Cue</button>
+  <button id="buttonApplyCueImmediately" disabled>Apply Cue Immediately</button><br />
+  <label for="checkboxUseSync">useSync</label> <input type="checkbox" id="checkboxUseSync" /><br />
+  <span id="spanStatus">Awaiting cue</span><br />
+  <label for="inputUniformKnob">Knob</label> <input id="inputUniformKnob" type="range" step="0.001" min="0" max="1" value="0" /> <span id="spanUniformKnob">0.000</span><br />
+  <label for="inputLatencyBlocks">latencyBlocks</label> <input id="inputLatencyBlocks" type="range" step="1" min="0" max="256" value="32" /> <span id="spanLatencyBlocks">32</span><br />
+  <label for="inputBlocksPerRender">blocksPerRender</label> <input id="inputBlocksPerRender" type="range" step="1" min="1" max="32" value="16" /> <span id="spanBlocksPerRender">16</span><br />
+  <span id="spanBlocksAhead">Buffer blocks ahead: ----</span><br />
+  <div id="divBlocks"></div>
+</body>
+
+<style>
+  #spanTransport {
+    font-family: monospace;
+    white-space: pre;
+  }
+
+  #divBlocks {
+    display: flex;
+    gap: 1px;
+  }
+
+  .block {
+    width: 2px;
+    height: 8px;
+  }
+
+  .block-under {
+    background: #f04;
+  }
+
+  .block-suficient {
+    background: #8d4;
+  }
+
+  .block-excess {
+    background: #18f;
+  }
+</style>
+
+<script type="module">
+  import { WavenerdClock, WavenerdDeck, WavenerdTextureStore } from '../dist/wavenerd-deck.esm.js';
+  import { fetchImage } from './fetchImage.js';
+
+  ( async () => {
+    const audio = new AudioContext();
+
+    const clock = new WavenerdClock( { audio, bpm: 190 } );
+
+    const textures = new WavenerdTextureStore( { audio } );
+
+    const wavenerdDeck = new WavenerdDeck( {
+      audio,
+      clock,
+      textures,
+      latencyBlocks: 32,
+      blocksPerRender: 16,
+    } );
+    wavenerdDeck.node.connect( audio.destination );
+
+    await fetch( './wavetables/m-talk.bin' )
+      .then( ( res ) => res.arrayBuffer() )
+      .then( ( buffer ) => textures.loadWavetable( 'mtalk', new Float32Array( buffer ) ) )
+
+    await fetchImage( './images/fbm.png' )
+      .then( ( image ) => textures.loadImage( 'fbm', image ) );
+
+    await fetch( './samples/amen.ogg' )
+      .then( ( res ) => res.arrayBuffer() )
+      .then( ( buffer ) => textures.loadSample( 'amen', buffer ) );
+
+    await fetch( './samples/crash.ogg' )
+      .then( ( res ) => res.arrayBuffer() )
+      .then( ( buffer ) => textures.loadSample( 'crash', buffer ) );
+
+    await fetch( './samples/909oh.ogg' )
+      .then( ( res ) => res.arrayBuffer() )
+      .then( ( buffer ) => textures.loadSample( '909oh', buffer ) );
+
+    const frag = await fetch( selectExample.value )
+      .then( ( res ) => res.text() );
+
+    textarea.value = frag;
+
+    await wavenerdDeck.compile( frag );
+    wavenerdDeck.applyCueImmediately();
+
+    // == update wavenerd ==========================================================================
+    function updateSpanBlocksAhead() {
+      const blocksAhead = wavenerdDeck.bufferWriteBlocks - wavenerdDeck.bufferReadBlocks;
+
+      const BLOCK_SIZE = 128;
+      const msAhead = (blocksAhead * BLOCK_SIZE / wavenerdDeck.sampleRate * 1000).toFixed();
+
+      spanBlocksAhead.innerText = `Buffer blocks ahead: ${blocksAhead} (${msAhead} ms)`;
+    }
+
+    function updateDivBlocks() {
+      const latencyBlocks = wavenerdDeck.latencyBlocks;
+      const blocksAhead = wavenerdDeck.bufferWriteBlocks - wavenerdDeck.bufferReadBlocks;
+
+      divBlocks.innerHTML = '';
+      for ( let i = 0; i < Math.max(latencyBlocks, blocksAhead); i++ ) {
+        const block = document.createElement( 'div' );
+        block.classList.add( 'block' );
+        if ( i < blocksAhead ) {
+          block.classList.add( i < latencyBlocks ? 'block-suficient' : 'block-excess' );
+        } else {
+          block.classList.add( 'block-under' );
+        }
+        divBlocks.appendChild( block );
+      }
+    }
+
+    async function update() {
+      await wavenerdDeck.update();
+      updateSpanBlocksAhead();
+      updateDivBlocks();
+      setTimeout(update);
+    }
+    update();
+
+    // == update transport =========================================================================
+    function formatTime( time ) {
+      const sign = time < 0.0 ? '-' : ' ';
+      const ms = Math.floor( Math.abs( time ) * 1000.0 );
+      const min = String( Math.floor( ms / 60000 ) ).padStart( 2, '0' );
+      const sec = String( Math.floor( ms / 1000 ) % 60 ).padStart( 2, '0' );
+      const msec = String( ms % 1000 ).padStart( 3, '0' );
+      return `${sign}${min}:${sec}.${msec}`;
+    }
+
+    function updateTransport() {
+      const { time, isPlaying } = clock;
+      const beatsPerBar = wavenerdDeck.beatsPerBar;
+
+      const beatIndex = Math.floor( clock.timeToBeat( time ) );
+      const bar = Math.floor( beatIndex / beatsPerBar );
+      const beatInBar = beatIndex - bar * beatsPerBar;
+
+      spanTransport.textContent = [
+        isPlaying ? 'Playing' : 'Paused ',
+        `Time: ${formatTime( time )}`,
+        `Bar: ${bar + 1}.${beatInBar + 1}`,
+      ].join( ' | ' );
+
+      requestAnimationFrame( updateTransport );
+    }
+    updateTransport();
+
+    // == wavenerd deck event listeners ============================================================
+    wavenerdDeck.onChangeCueStatus.subscribe( ( { cueStatus } ) => {
+      buttonApplyCue.disabled = cueStatus !== 'ready';
+      buttonApplyCueImmediately.disabled = cueStatus !== 'ready';
+
+      spanStatus.innerText = (
+        cueStatus === 'none' ? 'Awaiting cue' :
+        cueStatus === 'compiling' ? 'Compiling' :
+        cueStatus === 'ready' ? 'Ready' :
+        'Applying...'
+      )
+    } );
+
+    // == clock event listeners ====================================================================
+    clock.onPlay.subscribe( () => {
+      buttonPlay.disabled = true;
+      buttonPause.disabled = false;
+    } );
+
+    clock.onPause.subscribe( () => {
+      buttonPlay.disabled = false;
+      buttonPause.disabled = true;
+    } );
+
+    // == ui listeners =============================================================================
+    inputBpm.addEventListener( 'change', () => {
+      clock.bpm = parseFloat( inputBpm.value );
+    } );
+
+    inputBeatsPerBar.addEventListener( 'change', () => {
+      wavenerdDeck.beatsPerBar = parseInt( inputBeatsPerBar.value, 10 );
+    } );
+
+    buttonPlay.addEventListener( 'click', () => {
+      audio.resume(); // uh
+      clock.play();
+    } );
+
+    buttonPause.addEventListener( 'click', () => {
+      clock.pause();
+    } );
+
+    buttonRewind.addEventListener( 'click', () => {
+      clock.rewind();
+    } );
+
+    selectExample.addEventListener( 'change', async () => {
+      textarea.value = await fetch( selectExample.value )
+        .then( ( res ) => res.text() );
+
+      await wavenerdDeck.compile( textarea.value );
+      wavenerdDeck.applyCue();
+    } );
+
+    buttonCompile.addEventListener( 'click', () => {
+      wavenerdDeck.compile( textarea.value );
+    } );
+
+    buttonApplyCue.addEventListener( 'click', () => {
+      wavenerdDeck.applyCue();
+    } );
+
+    buttonApplyCueImmediately.addEventListener( 'click', () => {
+      wavenerdDeck.applyCueImmediately();
+    } );
+
+    checkboxUseSync.addEventListener( 'change', () => {
+      wavenerdDeck.useSync = checkboxUseSync.checked;
+    } );
+
+    inputUniformKnob.addEventListener( 'input', () => {
+      wavenerdDeck.setParam( 'knob', parseFloat( inputUniformKnob.value ) );
+      spanUniformKnob.textContent = parseFloat( inputUniformKnob.value ).toFixed( 3 );
+    } );
+
+    inputLatencyBlocks.addEventListener( 'input', () => {
+      wavenerdDeck.latencyBlocks = parseInt( inputLatencyBlocks.value, 10 );
+      spanLatencyBlocks.textContent = inputLatencyBlocks.value;
+    } );
+
+    inputBlocksPerRender.addEventListener( 'input', () => {
+      wavenerdDeck.blocksPerRender = parseInt( inputBlocksPerRender.value, 10 );
+      spanBlocksPerRender.textContent = inputBlocksPerRender.value;
+    } );
+  } )();
+</script>
