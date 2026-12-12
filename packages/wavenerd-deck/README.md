@@ -56,4 +56,4 @@ See [example/index.html](example/index.html) for a more complete example.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/0b5vr/wavenerd/blob/dev/LICENSE)
