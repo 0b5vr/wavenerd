@@ -2,13 +2,13 @@
   "name": "@0b5vr/wavenerd-deck",
   "description": "The deck engine for Wavenerd",
   "version": "0.10.0",
-  "main": "./dist/wavenerd-deck.cjs.js",
+  "type": "module",
+  "main": "./dist/wavenerd-deck.js",
   "types": "types/index.d.ts",
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
-      "import": "./dist/wavenerd-deck.esm.js",
-      "require": "./dist/wavenerd-deck.cjs.js"
+      "import": "./dist/wavenerd-deck.js"
     }
   },
   "author": "0b5vr",

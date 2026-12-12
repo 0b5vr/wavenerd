@@ -28,17 +28,16 @@ const bannerTextProd = `// ${copyright} - ${licenseUri}`;
 // == build ========================================================================================
 const dirname = import.meta.dirname;
 
-function createBuildOptions(format, dev) {
-  const filename = `wavenerd-deck.${format}${dev ? '' : '.min'}.js`;
+function createBuildOptions(dev) {
+  const filename = `wavenerd-deck${dev ? '' : '.min'}.js`;
 
   /** @type {esbuild.BuildOptions} */
   const buildOptions = {
     entryPoints: [path.resolve(dirname, '../src/index.ts')],
     bundle: true,
     outfile: path.resolve(dirname, '../dist', filename),
-    format,
+    format: 'esm',
     target: 'es2020',
-    globalName: 'WAVENERD_DECK',
     sourcemap: true,
     minify: !dev,
     banner: {
@@ -56,16 +55,12 @@ function createBuildOptions(format, dev) {
 }
 
 // Build one by one, since esbuild-plugin-inline-worker writes the worker bundle to a shared cache
-await esbuild.build(createBuildOptions('iife', true));
-await esbuild.build(createBuildOptions('iife', false));
-await esbuild.build(createBuildOptions('cjs', true));
-await esbuild.build(createBuildOptions('cjs', false));
-await esbuild.build(createBuildOptions('esm', true));
-await esbuild.build(createBuildOptions('esm', false));
+await esbuild.build(createBuildOptions(true));
+await esbuild.build(createBuildOptions(false));
 
 // == serve ========================================================================================
 if (SERVE) {
-  const context = await esbuild.context(createBuildOptions('esm', true));
+  const context = await esbuild.context(createBuildOptions(true));
   await context.serve({
     servedir: path.resolve(dirname, '..'),
     port: PORT,
