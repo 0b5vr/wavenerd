@@ -55,7 +55,8 @@ jobs:
           git commit -m "release: $TAG_NAME"
           git tag -a "$TAG_NAME" -m "$TAG_NAME"
 
-      # pnpm pack resolves the workspace: protocol, npm publish handles the trusted publishing
+      # pnpm pack resolves the workspace: protocol and includes the LICENSE of the workspace root,
+      # npm publish handles the trusted publishing
       - name: pack
         working-directory: packages/wavenerd-deck
         run: pnpm pack --out "$RUNNER_TEMP/wavenerd-deck.tgz"

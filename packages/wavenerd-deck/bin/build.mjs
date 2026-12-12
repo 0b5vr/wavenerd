@@ -12,7 +12,7 @@ const SERVE = process.env.SERVE === '1';
 // == banner =======================================================================================
 const copyright = '(c) 2020-2026 0b5vr';
 const licenseName = 'MIT License';
-const licenseUri = 'https://github.com/0b5vr/wavenerd-deck/blob/release/LICENSE';
+const licenseUri = 'https://github.com/0b5vr/wavenerd/blob/dev/LICENSE';
 
 const bannerTextDev = `/*!
 * ${packageJson.name} v${packageJson.version}
