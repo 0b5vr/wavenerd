@@ -166,6 +166,39 @@ importers:
 
   .:
     devDependencies:
+      '@eslint/js':
+        specifier: ^9.39.4
+        version: 9.39.4
+      '@stylistic/eslint-plugin':
+        specifier: ^5.10.0
+        version: 5.10.0(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
+      eslint:
+        specifier: ^9.39.4
+        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      eslint-interactive:
+        specifier: ^13.0.1
+        version: 13.0.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
+      eslint-plugin-import:
+        specifier: ^2.32.0
+        version: 2.32.0(@typescript-eslint/parser@8.59.3(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      eslint-plugin-react-hooks:
+        specifier: ^7.0.1
+        version: 7.1.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      eslint-plugin-react-refresh:
+        specifier: ^0.5.2
+        version: 0.5.2(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
+      globals:
+        specifier: ^17.4.0
+        version: 17.6.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+      typescript-eslint:
+        specifier: ^8.58.0
+        version: 8.59.3(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+
+  apps/wavenerd:
+    devDependencies:
       '@0b5vr/experimental':
         specifier: ^0.9.10
         version: 0.9.10
@@ -184,18 +217,12 @@ importers:
       '@codemirror/view':
         specifier: ^6.36.3
         version: 6.43.0
-      '@eslint/js':
-        specifier: ^9.39.4
-        version: 9.39.4
       '@iconify-json/mdi':
         specifier: ^1.2.3
         version: 1.2.3
       '@lezer/highlight':
         specifier: ^1.2.1
         version: 1.2.3
-      '@stylistic/eslint-plugin':
-        specifier: ^5.10.0
-        version: 5.10.0(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
       '@svgr/core':
         specifier: ^8.1.0
         version: 8.1.0(supports-color@7.2.0)(typescript@6.0.3)
@@ -235,27 +262,9 @@ importers:
       dequal:
         specifier: ^2.0.3
         version: 2.0.3
-      eslint:
-        specifier: ^9.39.4
-        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
-      eslint-interactive:
-        specifier: ^13.0.1
-        version: 13.0.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
-      eslint-plugin-import:
-        specifier: ^2.32.0
-        version: 2.32.0(@typescript-eslint/parser@8.59.3(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
-      eslint-plugin-react-hooks:
-        specifier: ^7.0.1
-        version: 7.1.1(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
-      eslint-plugin-react-refresh:
-        specifier: ^0.5.2
-        version: 0.5.2(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
-      globals:
-        specifier: ^17.4.0
-        version: 17.6.0
       jotai:
         specifier: ^2.10.3
         version: 2.20.0(@babel/core@7.29.0(supports-color@7.2.0))(@babel/template@7.28.6)(@types/react@19.2.14)(react@19.2.6)
@@ -289,9 +298,6 @@ importers:
       typescript:
         specifier: ~6.0.2
         version: 6.0.3
-      typescript-eslint:
-        specifier: ^8.58.0
-        version: 8.59.3(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       unplugin-icons:
         specifier: ^23.0.1
         version: 23.0.1(@svgr/core@8.1.0(supports-color@7.2.0)(typescript@6.0.3))

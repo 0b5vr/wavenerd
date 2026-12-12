@@ -9,7 +9,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 
 /** @type {import('eslint').Linter.Config[]} */
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['**/dist/']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

@@ -18,7 +18,7 @@ jobs:
         uses: ./.github/actions/init
 
       - name: lint
-        run: npm run lint
+        run: pnpm run lint
 
   build:
     runs-on: ubuntu-latest
@@ -31,12 +31,12 @@ jobs:
         uses: ./.github/actions/init
 
       - name: build
-        run: npm run build
+        run: pnpm run build
 
       - name: upload build for pages
         uses: actions/upload-pages-artifact@v4
         with:
-          path: ./dist
+          path: ./apps/wavenerd/dist
 
   pages:
     runs-on: ubuntu-latest
