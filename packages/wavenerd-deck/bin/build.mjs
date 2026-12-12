@@ -55,12 +55,13 @@ function createBuildOptions(format, dev) {
   return buildOptions;
 }
 
-esbuild.build(createBuildOptions('iife', true));
-esbuild.build(createBuildOptions('iife', false));
-esbuild.build(createBuildOptions('cjs', true));
-esbuild.build(createBuildOptions('cjs', false));
-esbuild.build(createBuildOptions('esm', true));
-esbuild.build(createBuildOptions('esm', false));
+// Build one by one, since esbuild-plugin-inline-worker writes the worker bundle to a shared cache
+await esbuild.build(createBuildOptions('iife', true));
+await esbuild.build(createBuildOptions('iife', false));
+await esbuild.build(createBuildOptions('cjs', true));
+await esbuild.build(createBuildOptions('cjs', false));
+await esbuild.build(createBuildOptions('esm', true));
+await esbuild.build(createBuildOptions('esm', false));
 
 // == serve ========================================================================================
 if (SERVE) {
