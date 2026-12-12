@@ -16,7 +16,8 @@
   "private": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/0b5vr/wavenerd-deck"
+    "url": "https://github.com/0b5vr/wavenerd",
+    "directory": "packages/wavenerd-deck"
   },
   "files": [
     "/dist/",
