@@ -36,7 +36,8 @@ Mmmmmm... [Take a look at my codes?](https://github.com/0b5vr/wavenerd-dubplates
 
 ## What are `beatIndex` and `beatFrame`?
 
-`beatIndex` is the number of beats since the beginning, and `beatFrame` is the number of frames (samples) since the beginning of the current beat.
+`beatIndex` is the number of beats since the beginning, and `beatFrame` is the number of frames since the beginning of the current beat.
+A frame is a single point in time of the audio, which holds one sample per channel.
 Both are integers, since the precision of float time goes worse in longer live coding performances. Thank you floating point number very cool
 
 You can derive times in seconds like this:
@@ -100,9 +101,9 @@ Wavetables can be loaded from raw buffer files.
 The raw buffer files must be encoded in float32, 2048 samples per cycle.
 
 ```glsl
-wavetableSinc(wavetable_****, wavetable_****_meta, vec2(phase, frame))
+wavetableSinc(wavetable_****, wavetable_****_meta, vec2(phase, position))
 // or
-wavetableNearest(wavetable_****, wavetable_****_meta, vec2(phase, frame))
+wavetableNearest(wavetable_****, wavetable_****_meta, vec2(phase, position))
 ```
 
 ## How to use images
