@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@0b5vr/experimental": "^0.9.10",
-    "@0b5vr/wavenerd-deck": "^0.10.0",
+    "@0b5vr/wavenerd-deck": "workspace:*",
     "@codemirror/commands": "^6.8.0",
     "@codemirror/lang-cpp": "^6.0.2",
     "@codemirror/language": "^6.10.8",
