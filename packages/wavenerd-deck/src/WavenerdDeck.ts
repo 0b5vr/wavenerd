@@ -1,26 +1,49 @@
 import { Renderer } from './renderer/Renderer';
-import { BeatManager } from './BeatManager';
+import { WavenerdClock } from './WavenerdClock';
+import { wavenerdClockV1Compat } from './wavenerdClockV1Compat';
 import { BufferReaderNode } from './BufferReaderNode';
-import { EventEmittable } from './utils/EventEmittable';
-import { TextureStore } from './TextureStore';
-import { applyMixins } from './utils/applyMixins';
-import { shaderchunkPreLines } from './renderer/shaderchunks';
+import { Observable } from './utils/Observable';
+import { WavenerdTextureStore } from './WavenerdTextureStore';
 import { WavenerdDeckParam } from './WavenerdDeckParam';
 import { BLOCK_SIZE } from './constants';
 import { RenderUniforms } from './renderer/RenderUniforms';
+import { BEAT_SEGMENTS_PER_RENDER } from './renderer/wrapShaderV2';
+import { ceilWithTolerance } from './utils/ceilWithTolerance';
+
+/**
+ * The tolerance used to snap beat boundaries to frames.
+ * See {@link ceilWithTolerance} for why.
+ */
+const BEAT_BOUNDARY_TOLERANCE = 1E-4;
 
 interface WavenerdDeckProgram {
   code: string;
   requiredTextures: Set<string>;
 }
 
-export class WavenerdDeck {
-  /**
-   * Its host deck.
-   * It's highly recommended to connect the node of the host deck into the node of this deck, to ensure the timing consistency.
-   */
-  public hostDeck?: WavenerdDeck;
+type WavenerdDeckCueStatus = 'none' | 'compiling' | 'ready' | 'applying';
 
+interface WavenerdDeckChangeCueStatusEvent {
+  cueStatus: WavenerdDeckCueStatus;
+}
+
+interface WavenerdDeckSetParamEvent {
+  name: string;
+  value: number;
+}
+
+interface WavenerdDeckChangeBeatsPerBarEvent {
+  beatsPerBar: number;
+}
+
+interface WavenerdDeckCompileEvent {
+  /**
+   * The compile error. `undefined` if the compile succeeds.
+   */
+  error?: string;
+}
+
+export class WavenerdDeck {
   /**
    * The count of latency blocks.
    * Block == 128 samples.
@@ -34,7 +57,7 @@ export class WavenerdDeck {
    * `'ready'`: There is a cue shader and is ready to be applied.
    * `'applying'`: There is a cue shader and is going to be applied in the next bar.
    */
-  private __cueStatus: 'none' | 'compiling' | 'ready' | 'applying' = 'none';
+  private __cueStatus: WavenerdDeckCueStatus = 'none';
 
   /**
    * Its current cue status.
@@ -42,31 +65,52 @@ export class WavenerdDeck {
    * `'ready'`: There is a cue shader and is ready to be applied.
    * `'applying'`: There is a cue shader and is going to be applied in the next bar.
    */
-  public get cueStatus(): 'none' | 'compiling' | 'ready' | 'applying' {
+  public get cueStatus(): WavenerdDeckCueStatus {
     return this.__cueStatus;
   }
 
   /**
-   * Whether the wavenerd deck is playing or not.
+   * Its {@link WavenerdClock}. Decks sharing a clock play in sync.
    */
-  private __isPlaying: boolean;
+  public readonly clock: WavenerdClock;
 
   /**
-   * Whether the wavenerd deck is playing or not.
+   * Unsubscribe the clock rewind, which applies the cue immediately.
+   *
+   * This is being a member since it needs to be unsubscribed on {@link dispose}.
    */
-  public get isPlaying(): boolean {
-    return this.hostDeck?.__isPlaying ?? this.__isPlaying;
-  }
+  private __unsubscribeClockRewind: () => void;
 
   /**
-   * Its current bpm.
+   * Its {@link WavenerdTextureStore}.
    */
-  public get bpm(): number {
-    return this.beatManager.bpm;
+  public readonly textures: WavenerdTextureStore;
+
+  /**
+   * Unsubscribe the texture store events.
+   *
+   * This is being a member since it needs to be unsubscribed on {@link dispose}.
+   */
+  private __unsubscribeTextures: () => void;
+
+  private __beatsPerBar = 4;
+
+  /**
+   * The number of beats per bar. Must be a natural number.
+   *
+   * This value affects the timing of when the cue shader is applied.
+   */
+  public get beatsPerBar(): number {
+    return this.__beatsPerBar;
   }
 
-  public set bpm(value: number) {
-    this.beatManager.bpm = value;
+  public set beatsPerBar(value: number) {
+    if (!Number.isInteger(value) || value < 1) {
+      throw new RangeError(`beatsPerBar must be a natural number, got ${value}`);
+    }
+
+    this.__beatsPerBar = value;
+    this.onChangeBeatsPerBar.notify({ beatsPerBar: value });
   }
 
   /**
@@ -85,10 +129,7 @@ export class WavenerdDeck {
   /**
    * Its binded `AudioContext`.
    */
-  private __audio: AudioContext;
-  public get audio(): AudioContext {
-    return this.__audio;
-  }
+  public readonly audio: AudioContext;
 
   /**
    * Its node of the AudioContext.
@@ -121,42 +162,20 @@ export class WavenerdDeck {
    * Intended to be exposed for monitoring the buffer status.
    */
   public get bufferReadBlocks(): number {
-    return ~~(this.__audio.sampleRate / BLOCK_SIZE * this.__audio.currentTime);
-  }
-
-  /**
-   * Offset of the block compared to {@link __bufferWriteBlocks} in terms of time.
-   * It is used to play, pause and rewind the deck.
-   */
-  private __blockOffset: number;
-  public get blockOffset(): number {
-    return this.hostDeck?.__blockOffset ?? this.__blockOffset;
+    return Math.floor(this.audio.sampleRate / BLOCK_SIZE * this.audio.currentTime);
   }
 
   /**
    * Alias for the `audio.sampleRate` .
    */
   public get sampleRate(): number {
-    return this.__audio.sampleRate;
-  }
-
-  private __beatManager: BeatManager;
-  public get beatManager(): BeatManager {
-    const hostDeckBeatManager = this.hostDeck?.beatManager;
-    if (hostDeckBeatManager) {
-      return hostDeckBeatManager;
-    }
-
-    return this.__beatManager;
+    return this.audio.sampleRate;
   }
 
   private __program: WavenerdDeckProgram | null;
   private __programCue: WavenerdDeckProgram | null;
-  private __programSwapTime: number | null;
 
   private __params = new Map<string, WavenerdDeckParam>();
-
-  private __textureStore: TextureStore;
 
   /**
    * The number of blocks that will be processed per render call.
@@ -190,81 +209,123 @@ export class WavenerdDeck {
   }
 
   /**
+   * Notified when its {@link cueStatus} is changed.
+   */
+  public readonly onChangeCueStatus = new Observable<WavenerdDeckChangeCueStatusEvent>();
+
+  /**
+   * Notified when a param is set via {@link setParam}.
+   */
+  public readonly onSetParam = new Observable<WavenerdDeckSetParamEvent>();
+
+  /**
+   * Notified when its {@link beatsPerBar} is changed.
+   */
+  public readonly onChangeBeatsPerBar = new Observable<WavenerdDeckChangeBeatsPerBarEvent>();
+
+  /**
+   * Notified when {@link compile} is done, whether it succeeds or not.
+   * Check `error != null` to see if it fails.
+   */
+  public readonly onCompile = new Observable<WavenerdDeckCompileEvent>();
+
+  /**
+   * Notified when its buffer runs out of written blocks.
+   */
+  public readonly onUnderrun = new Observable();
+
+  /**
+   * Notified when its buffer recovers from an underrun.
+   */
+  public readonly onUnderrunResolved = new Observable();
+
+  /**
    * Constructor of the WavenerdDeck.
    */
   public constructor({
     audio,
-    hostDeck,
+    clock,
+    textures,
     latencyBlocks,
     blocksPerRender,
-    bpm,
+    beatsPerBar,
   }: {
     audio: AudioContext;
-    hostDeck?: WavenerdDeck;
+
+    /**
+     * The clock the deck uses to do time stuff. Decks sharing a clock play in sync.
+     */
+    clock: WavenerdClock;
+
+    /**
+     * The texture store the deck reads textures from.
+     */
+    textures: WavenerdTextureStore;
+
     latencyBlocks?: number;
     blocksPerRender?: number;
-    bpm?: number;
+    beatsPerBar?: number;
   }) {
-    this.__isPlaying = false;
-
     this.latencyBlocks = latencyBlocks ?? 16;
     this.__blocksPerRender = blocksPerRender ?? 16;
 
-    // -- host deck --------------------------------------------------------------------------------
-    if (hostDeck) {
-      this.hostDeck = hostDeck;
+    // -- clock ------------------------------------------------------------------------------------
+    // the clock's audio context must match the deck's because reasons
+    if (clock.audio !== audio) {
+      throw new Error('The clock must use the same AudioContext as the deck');
     }
 
-    // -- beat manager -----------------------------------------------------------------------------
-    this.__beatManager = new BeatManager();
-    this.__beatManager.bpm = bpm ?? 140;
-    this.__beatManager.on('changeBPM', ({ bpm }) => {
-      this.__emit('changeBPM', { bpm });
-    });
+    this.clock = clock;
+    this.__unsubscribeClockRewind = this.clock.onRewind.subscribe(() => this.applyCueImmediately());
 
-    // TODO: temporary solution
-    if (hostDeck) {
-      hostDeck.on('rewind', () => {
-        this.rewind();
-      });
-    }
+    this.beatsPerBar = beatsPerBar ?? 4;
 
     // -- renderer ---------------------------------------------------------------------------------
     this.__renderer = new Renderer({ blocksPerRender });
 
-    this.__textureStore = new TextureStore();
+    this.__program = null;
+    this.__programCue = null;
 
-    // Listen for texture events from the TextureStore
-    this.__textureStore.on('load', ({ id, entry }) => {
+    // -- textures ---------------------------------------------------------------------------------
+    this.textures = textures;
+
+    // the texture store might already have textures loaded before the deck is created
+    for (const id of textures.textureIds) {
+      this.__renderer.uploadTexture(id, textures.getTextureById(id)!);
+    }
+
+    const unsubscribeLoad = textures.onLoad.subscribe(({ id, entry }) => {
       this.__renderer.uploadTexture(id, entry);
+      this.__addRequiredTexture(id);
     });
 
-    this.__textureStore.on('delete', ({ id }) => {
+    const unsubscribeDelete = textures.onDelete.subscribe(({ id }) => {
       this.__renderer.deleteTexture(id);
     });
 
-    this.__textureStore.on('dispose', () => {
+    const unsubscribeDispose = textures.onDispose.subscribe(() => {
       this.__renderer.clearTextures();
     });
 
-    this.__program = null;
-    this.__programCue = null;
-    this.__programSwapTime = null;
+    this.__unsubscribeTextures = () => {
+      unsubscribeLoad();
+      unsubscribeDelete();
+      unsubscribeDispose();
+    };
 
     // -- audio ------------------------------------------------------------------------------------
-    this.__audio = audio;
+    this.audio = audio;
     this.__node = audio.createGain();
 
     BufferReaderNode.addModule(audio).then(() => {
       this.__bufferReaderNode = new BufferReaderNode(audio);
       this.__bufferReaderNode.connect(this.__node);
 
-      this.__bufferReaderNode.on('underrun', () => this.__emit('underrun'));
-      this.__bufferReaderNode.on('underrunResolved', () => this.__emit('underrunResolved'));
+      this.__bufferReaderNode.onUnderrun.subscribe(() => this.onUnderrun.notify());
+      this.__bufferReaderNode.onUnderrunResolved.subscribe(() => this.onUnderrunResolved.notify());
     });
 
     this.__bufferWriteBlocks = 0;
-    this.__blockOffset = 0;
   }
 
   /**
@@ -274,46 +335,13 @@ export class WavenerdDeck {
     this.__setCueStatus('none');
 
     this.__renderer.dispose();
-    this.__textureStore.dispose();
 
     this.__bufferReaderNode?.disconnect();
-  }
 
-  /**
-   * Play the deck.
-   */
-  public play(): void {
-    if (this.__isPlaying) { return; }
-
-    this.__isPlaying = true;
-    this.__blockOffset = this.bufferReadBlocks - this.__blockOffset;
-
-    this.__emit('play');
-  }
-
-  /**
-   * Pause the deck.
-   */
-  public pause(): void {
-    if (!this.__isPlaying) { return; }
-
-    this.__isPlaying = false;
-    this.__blockOffset = this.bufferReadBlocks - this.__blockOffset;
-
-    this.__emit('pause');
-  }
-
-  /**
-   * Rewind the deck.
-   */
-  public rewind(): void {
-    this.__blockOffset = this.__bufferWriteBlocks;
-
-    this.__beatManager.reset();
-
-    this.applyCueImmediately();
-
-    this.__emit('rewind');
+    // the clock and the texture store might be shared with other decks,
+    // so only stop listening to them instead of disposing them
+    this.__unsubscribeClockRewind();
+    this.__unsubscribeTextures();
   }
 
   /**
@@ -329,16 +357,16 @@ export class WavenerdDeck {
 
       this.__setCueStatus('none');
 
-      this.__emit('error', { error });
       this.__lastError = error;
+      this.onCompile.notify({ error });
 
-      throw new Error(error ?? undefined);
+      throw new Error(error);
     });
 
     const requiredTextures = new Set<string>();
 
-    for (const id of this.__textureStore.textureIds) {
-      if (code.search(id) !== -1) {
+    for (const id of this.textures.textureIds) {
+      if (code.includes(id)) {
         requiredTextures.add(id);
       }
     }
@@ -350,8 +378,8 @@ export class WavenerdDeck {
 
     this.__setCueStatus('ready');
 
-    this.__emit('error', { error: null });
     this.__lastError = null;
+    this.onCompile.notify({});
   }
 
   /**
@@ -360,9 +388,6 @@ export class WavenerdDeck {
   public applyCue(): void {
     if (this.__cueStatus === 'ready') {
       this.__setCueStatus('applying');
-
-      this.__programSwapTime
-        = this.beatManager.time - this.beatManager.bar + this.beatManager.barSeconds;
     }
   }
 
@@ -377,7 +402,6 @@ export class WavenerdDeck {
 
       this.__program = this.__programCue;
       this.__programCue = null;
-      this.__programSwapTime = null;
     }
   }
 
@@ -392,86 +416,7 @@ export class WavenerdDeck {
       this.__params.set(name, new WavenerdDeckParam(value));
     }
 
-    this.__emit('setParam', { name, value });
-  }
-
-  /**
-   * Load a x-y wavetable and store as a uniform texture.
-   * The buffer have to be encoded in F32, 2048 samples per cycle.
-   */
-  public loadWavetable(
-    name: string,
-    inputBuffer: Float32Array,
-  ): void {
-    const id = `wavetable_${name}`;
-    this.__textureStore.loadWavetable(id, inputBuffer);
-
-    this.__addRequiredTexture(id);
-
-    this.__emit('loadWavetable', { name });
-  }
-
-  /**
-   * Delete a wavetable.
-   */
-  public deleteWavetable(name: string): void {
-    const isSuccess = this.__textureStore.delete(`wavetable_${name}`);
-
-    if (isSuccess) {
-      this.__emit('deleteWavetable', { name });
-    }
-  }
-
-  /**
-   * Load an image and store as a uniform texture.
-   */
-  public loadImage(
-    name: string,
-    image: HTMLImageElement,
-  ): void {
-    const id = `image_${name}`;
-    this.__textureStore.loadImage(id, image);
-
-    this.__addRequiredTexture(id);
-
-    this.__emit('loadImage', { name });
-  }
-
-  /**
-   * Delete an image.
-   */
-  public deleteImage(name: string): void {
-    const isSuccess = this.__textureStore.delete(`image_${name}`);
-
-    if (isSuccess) {
-      this.__emit('deleteImage', { name });
-    }
-  }
-
-  /**
-   * Load a sample and store as a uniform texture.
-   */
-  public async loadSample(name: string, inputBuffer: ArrayBuffer): Promise<void> {
-    const audioBuffer = await this.__audio.decodeAudioData(inputBuffer);
-
-    const id = `sample_${name}`;
-    this.__textureStore.loadSample(id, audioBuffer);
-
-    this.__addRequiredTexture(id);
-
-    const { duration, sampleRate } = audioBuffer; // is it really needed?
-    this.__emit('loadSample', { name, duration, sampleRate });
-  }
-
-  /**
-   * Delete a sample.
-   */
-  public deleteSample(name: string): void {
-    const isSuccess = this.__textureStore.delete(`success_${name}`);
-
-    if (isSuccess) {
-      this.__emit('deleteSample', { name });
-    }
+    this.onSetParam.notify({ name, value });
   }
 
   public async update(): Promise<void> {
@@ -479,12 +424,12 @@ export class WavenerdDeck {
     if (bufferReaderNode == null) { return; }
 
     const readBlocks = this.bufferReadBlocks;
-    const { sampleRate, blocksPerRender, framesPerRender } = this;
+    const { blocksPerRender, framesPerRender } = this;
 
-    this.__bufferReaderNode?.setActive(this.isPlaying);
+    this.__bufferReaderNode?.setActive(this.clock.isPlaying);
 
     // -- early abort? -----------------------------------------------------------------------------
-    if (!this.isPlaying) { return; }
+    if (!this.clock.isPlaying) { return; }
 
     // -- choose a right write block ---------------------------------------------------------------
     const blockAhead = this.__bufferWriteBlocks - readBlocks;
@@ -494,61 +439,58 @@ export class WavenerdDeck {
       return;
     }
 
-    // we're very behind
-    if (this.__bufferReaderNode?.underrun) {
+    // we're very behind, or just resumed from a pause
+    if (blockAhead <= 0) {
       this.__bufferWriteBlocks = (
         Math.floor((readBlocks + this.latencyBlocks) / blocksPerRender)
       ) * blocksPerRender;
-      console.warn('Buffer underrun. Catching up...');
     }
 
-    const genTime = BLOCK_SIZE * (this.__bufferWriteBlocks - this.blockOffset) / sampleRate;
+    const audioFrame = BLOCK_SIZE * this.__bufferWriteBlocks;
+    const genFrame = audioFrame - this.clock.getOrInitClockFrameOffset(audioFrame);
 
     // -- update stuff -----------------------------------------------------------------------------
-    this.beatManager.update(genTime);
     this.__updateParams();
 
     // -- should I process the next program? -------------------------------------------------------
-    let beginNext = this.__programSwapTime != null
-      ? Math.floor((this.__programSwapTime - genTime) * sampleRate)
-      : framesPerRender;
-    beginNext = Math.min(beginNext, framesPerRender);
+    /**
+     * The frame at which the next program should begin rendering.
+     * Initialized with {@link framesPerRender}, that means that the next program will not be
+     * rendered within the current update call.
+     */
+    let beginNextFrame = framesPerRender;
 
-    // -- swap the program from first --------------------------------------------------------------
-    if (beginNext < 0) {
-      this.applyCueImmediately();
-
-      beginNext = framesPerRender;
+    if (this.__cueStatus === 'applying') {
+      // Swap at the next bar boundary
+      const swapBeat = this.__calcFirstBarBeatIndexAtOrAfterFrame(genFrame);
+      beginNextFrame = Math.min(this.__calcBeatStartFrame(swapBeat) - genFrame, framesPerRender);
     }
 
     // -- render -----------------------------------------------------------------------------------
-    if (this.__program) {
-      const uniforms = this.__collectUniforms();
-      this.__renderer.render(0, beginNext, uniforms);
+    if (this.__program && beginNextFrame > 0) {
+      const uniforms = this.__collectUniforms(genFrame);
+      this.__renderer.render(0, beginNextFrame, uniforms);
     }
 
     // render the next program from the mid of the block
-    if (beginNext < framesPerRender && this.__programCue != null) {
+    if (beginNextFrame < framesPerRender && this.__programCue != null) {
       this.applyCueImmediately();
 
-      const uniforms = this.__collectUniforms();
-      this.__renderer.render(beginNext, framesPerRender - beginNext, uniforms);
+      const uniforms = this.__collectUniforms(genFrame);
+      this.__renderer.render(beginNextFrame, framesPerRender - beginNextFrame, uniforms);
     }
 
     // -- read buffer + update write blocks --------------------------------------------------------
     await this.__readBuffer(this.__bufferWriteBlocks);
     this.__bufferWriteBlocks += blocksPerRender;
-
-    // -- emit an event ----------------------------------------------------------------------------
-    this.__emit('update');
   }
 
   private __addRequiredTexture(id: string): void {
-    if (this.__program && this.__program.code.search(id)) {
+    if (this.__program && this.__program.code.includes(id)) {
       this.__program.requiredTextures.add(id);
     }
 
-    if (this.__programCue && this.__programCue.code.search(id)) {
+    if (this.__programCue && this.__programCue.code.includes(id)) {
       this.__programCue.requiredTextures.add(id);
     }
   }
@@ -559,34 +501,75 @@ export class WavenerdDeck {
     }
   }
 
-  private __collectUniforms(): RenderUniforms {
-    const {
-      time,
-      beatSeconds,
-      barSeconds,
-      sixteenBarSeconds,
-      beat,
-      bar,
-      sixteenBar,
-    } = this.beatManager;
+  /**
+   * @param renderHeadFrame The frame at the head of the render, counted from the last rewind
+   */
+  private __collectUniforms(renderHeadFrame: number): RenderUniforms {
     const { sampleRate, framesPerRender } = this;
 
     const uniforms: RenderUniforms = {
       uniform1f: [],
       uniform4f: [],
+      uniform1i: [],
+      uniform3iv: [],
       uniformTexture: [],
     };
 
     // -- common -----------------------------------------------------------------------------------
     uniforms.uniform1f.push(
-      { name: 'bpm', value: this.bpm },
-      { name: '_deltaSample', value: 1.0 / sampleRate },
+      { name: 'bpm', value: this.clock.bpm },
+      { name: 'sampleRate', value: sampleRate },
       { name: '_framesPerRender', value: framesPerRender },
     );
+
+    // -- time (shader version 1) ------------------------------------------------------------------
+    uniforms.uniform1f.push(
+      { name: '_deltaSample', value: 1.0 / sampleRate },
+    );
+
+    const time = renderHeadFrame / sampleRate;
+    const {
+      beat,
+      bar,
+      sixteenBar,
+      beatSeconds,
+      barSeconds,
+      sixteenBarSeconds,
+    } = wavenerdClockV1Compat(this.clock, time);
 
     uniforms.uniform4f.push(
       { name: 'timeLength', value: [beatSeconds, barSeconds, sixteenBarSeconds, 1E16] },
       { name: '_timeHead', value: [beat, bar, sixteenBar, time] },
+    );
+
+    // -- time (shader version 2) ------------------------------------------------------------------
+    // Each segment is (beatIndex, beatFrame, relativeFrame).
+    // "From relativeFrame on, it's the beatIndex-th beat, counting from beatFrame"
+    const beatIndexHead = this.__calcBeatIndexAtFrame(renderHeadFrame);
+
+    // unused segments are initialized to [0, 0, framesPerRender]
+    const beatSegments: [number, number, number][] = new Array(BEAT_SEGMENTS_PER_RENDER)
+      .fill([0, 0, framesPerRender]);
+
+    beatSegments[0] = [beatIndexHead, renderHeadFrame - this.__calcBeatStartFrame(beatIndexHead), 0];
+
+    for (let i = 1; i < BEAT_SEGMENTS_PER_RENDER; i++) {
+      const relativeFrame = this.__calcBeatStartFrame(beatIndexHead + i) - renderHeadFrame;
+      if (relativeFrame >= framesPerRender) { break; }
+      beatSegments[i] = [beatIndexHead + i, 0, relativeFrame];
+    }
+
+    uniforms.uniform3iv.push(
+      { name: '_beatSegments', value: beatSegments.flat() },
+    );
+
+    const framesPerBeat = ceilWithTolerance(
+      this.clock.beatSeconds * sampleRate,
+      BEAT_BOUNDARY_TOLERANCE,
+    );
+
+    uniforms.uniform1i.push(
+      { name: 'framesPerBeat', value: framesPerBeat },
     );
 
     // -- params -----------------------------------------------------------------------------------
@@ -602,7 +585,7 @@ export class WavenerdDeck {
     const { requiredTextures } = this.__program!;
 
     for (const textureName of requiredTextures) {
-      const textureEntry = this.__textureStore.get(textureName);
+      const textureEntry = this.textures.getTextureById(textureName);
 
       if (textureEntry != null) {
         uniforms.uniformTexture.push({
@@ -624,6 +607,58 @@ export class WavenerdDeck {
     return uniforms;
   }
 
+  /**
+   * The first frame of the given beat, counted from the last rewind.
+   *
+   * e.g. `48000` means the beat begins at 1 second after the rewind, when the sample rate is 48000.
+   */
+  private __calcBeatStartFrame(beatIndex: number): number {
+    // The tolerance prevents boundaries that should be exactly on a frame from jittering.
+    return ceilWithTolerance(
+      this.clock.beatToTime(beatIndex) * this.sampleRate,
+      BEAT_BOUNDARY_TOLERANCE,
+    );
+  }
+
+  /**
+   * The beat that the given frame belongs to. Inverse of {@link __calcBeatStartFrame}.
+   *
+   * The frame is counted from the last rewind.
+   */
+  private __calcBeatIndexAtFrame(frame: number): number {
+    // The estimate is off by one at most, because of floating point errors.
+    // Correct it to be consistent with __calcBeatStartFrame, which decides beat boundaries.
+    let beatIndex = Math.floor(this.clock.timeToBeat(frame / this.sampleRate));
+    if (this.__calcBeatStartFrame(beatIndex) > frame) {
+      beatIndex--;
+    } else if (this.__calcBeatStartFrame(beatIndex + 1) <= frame) {
+      beatIndex++;
+    }
+
+    return beatIndex;
+  }
+
+  /**
+   * The first beat that begins a bar at or after the given frame.
+   *
+   * The frame is counted from the last rewind.
+   */
+  private __calcFirstBarBeatIndexAtOrAfterFrame(frame: number): number {
+    const { beatsPerBar } = this;
+    const beatIndex = this.__calcBeatIndexAtFrame(frame);
+
+    // the first beat of the bar the frame belongs to
+    const barBeatIndex = Math.floor(beatIndex / beatsPerBar) * beatsPerBar;
+
+    // the bar begins exactly at the frame (lucky)
+    if (this.__calcBeatStartFrame(barBeatIndex) === frame) {
+      return barBeatIndex;
+    }
+
+    // the bar began before the frame (most common case), so we choose the next bar
+    return barBeatIndex + beatsPerBar;
+  }
+
   private async __readBuffer(bufferWriteBlocks: number): Promise<void> {
     const bufferReaderNode = this.__bufferReaderNode;
     if (bufferReaderNode == null) { return; }
@@ -643,38 +678,15 @@ export class WavenerdDeck {
     );
   }
 
-  private __setCueStatus(cueStatus: 'none' | 'compiling' | 'ready' | 'applying'): void {
+  private __setCueStatus(cueStatus: WavenerdDeckCueStatus): void {
     this.__cueStatus = cueStatus;
-    this.__emit('changeCueStatus', { cueStatus });
+    this.onChangeCueStatus.notify({ cueStatus });
   }
 
-  private __processErrorMessage(error: any): string | null {
+  private __processErrorMessage(error: any): string {
     const str: string | undefined = error?.message ?? error;
-    if (!str) { return null; }
+    if (!str) { return 'wtf'; }
 
-    return str.replace(/ERROR: (\d+):(\d+)/g, (match, ...args) => {
-      const line = parseInt(args[1]) - shaderchunkPreLines + 1;
-      return `ERROR: ${args[0]}:${line}`;
-    });
+    return str;
   }
 }
-
-export interface WavenerdDeck extends EventEmittable<{
-  update: void;
-  play: void;
-  pause: void;
-  rewind: void;
-  changeCueStatus: { cueStatus: 'none' | 'compiling' | 'ready' | 'applying' };
-  setParam: { name: string; value: number };
-  loadWavetable: { name: string };
-  deleteWavetable: { name: string };
-  loadImage: { name: string };
-  deleteImage: { name: string };
-  loadSample: { name: string; sampleRate: number; duration: number };
-  deleteSample: { name: string };
-  changeBPM: { bpm: number };
-  error: { error: string | null };
-  underrun: void;
-  underrunResolved: void;
-}> {}
-applyMixins(WavenerdDeck, [EventEmittable]);
