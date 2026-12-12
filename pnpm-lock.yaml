@@ -170,8 +170,8 @@ importers:
         specifier: ^0.9.10
         version: 0.9.10
       '@0b5vr/wavenerd-deck':
-        specifier: ^0.10.0-alpha.1
-        version: 0.10.0-alpha.1
+        specifier: ^0.10.0
+        version: 0.10.0
       '@codemirror/commands':
         specifier: ^6.8.0
         version: 6.10.3
@@ -304,8 +304,8 @@ packages:
   '@0b5vr/experimental@0.9.10':
     resolution: {integrity: sha512-BZ4zwyGaZPtNakrs2m2RC1Acvo83/GPXF6rzwapnkbG5P9eZUlLd9DcA//9sfpY9CgLt//2MDnXtMdnIxA8Hvw==}
 
-  '@0b5vr/wavenerd-deck@0.10.0-alpha.1':
-    resolution: {integrity: sha512-CCtkAdc4dFOJ72v5YaTjxoc8pQXkGDpzT6ABWExbHWhhzraeDCqo3ncyAFmMz35E/Ig/Ch094mLLh1rDdlBEwA==}
+  '@0b5vr/wavenerd-deck@0.10.0':
+    resolution: {integrity: sha512-WCUjtzOMsdk/PKkwGD8MOOzYfrPGTPtO1XAhb5I60ONH/hDM221XK9ljdAjvBcMjb/N02UEiYZCAhOr0bHN/1A==}
 
   '@antfu/install-pkg@1.1.0':
     resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
@@ -2272,7 +2272,7 @@ snapshots:
 
   '@0b5vr/experimental@0.9.10': {}
 
-  '@0b5vr/wavenerd-deck@0.10.0-alpha.1': {}
+  '@0b5vr/wavenerd-deck@0.10.0': {}
 
   '@antfu/install-pkg@1.1.0':
     dependencies:
