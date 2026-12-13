@@ -4,7 +4,7 @@ import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
 import waveformVert from './waveform.vert?raw';
-import { ANALYSER_TIME_DOMAIN_SIZE } from '../../audio/constants';
+import { ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
 
 const DRAW_LENGTH = 4096;

@@ -12,6 +12,7 @@ export default defineConfig({
   optimizeDeps: {
     exclude: [
       '@0b5vr/wavenerd-deck',
+      '@0b5vr/wavenerd-mixer',
     ],
   },
   plugins: [

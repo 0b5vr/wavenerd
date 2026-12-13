@@ -1,4 +1,4 @@
-import { ANALYSER_TIME_DOMAIN_SIZE } from '../../../audio/constants';
+import { ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 
 export const visualizerWindowDefaultParams: VisualizerWindowParams = {

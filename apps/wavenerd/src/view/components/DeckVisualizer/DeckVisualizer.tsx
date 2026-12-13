@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useVectorscope } from './useVectorscope';
-import { type Analyser } from '../../../audio/Analyser';
+import { type Analyser } from '@0b5vr/wavenerd-mixer';
 import { Visualizer } from '../../visualizers/Visualizer';
 import { useSpectrum } from './useSpectrum';
 import { useOscilloscope } from './useOscilloscope';

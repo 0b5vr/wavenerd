@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { type Analyser } from '../../audio/Analyser';
+import { type Analyser } from '@0b5vr/wavenerd-mixer';
 import { DeckEditor } from './DeckEditor';
 import { DeckStatusBar } from './DeckStatusBar';
 import { atom, type PrimitiveAtom } from 'jotai';

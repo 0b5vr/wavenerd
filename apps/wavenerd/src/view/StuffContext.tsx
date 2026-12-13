@@ -1,7 +1,6 @@
 import { createContext } from 'react';
-import { type AudioDestinationRouter } from '../audio/AudioDestinationRouter';
+import { type AudioDestinationRouter, type Mixer } from '@0b5vr/wavenerd-mixer';
 import { type Recorder } from '../audio/Recorder';
-import { type Mixer } from '../audio/Mixer';
 import { type WavenerdClock, type WavenerdDeck } from '@0b5vr/wavenerd-deck';
 import { type FullscreenManager } from '../FullscreenManager';
 import { type FrameEmitter } from '../FrameEmitter';

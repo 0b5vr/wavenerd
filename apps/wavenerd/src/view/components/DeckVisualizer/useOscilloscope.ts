@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useSettings } from '../../stores/hooks/useSettings';
 import { type Visualizer } from '../../visualizers/Visualizer';
-import { type Analyser } from '../../../audio/Analyser';
+import { type Analyser } from '@0b5vr/wavenerd-mixer';
 
 export function useOscilloscope(visualizer: Visualizer | undefined, analyser: Analyser): (() => void) | null {
   const oscilloscopeMode = useSettings('oscilloscopeMode');

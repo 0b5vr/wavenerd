@@ -1,4 +1,4 @@
-import { Observable } from '../utils/Observable';
+import { Observable } from './utils/Observable';
 import { MixerChannel, type MixerChannelChangeEvent } from './MixerChannel';
 import { Analyser } from './Analyser';
 import { DCRemovalUnit } from './DCRemovalUnit';

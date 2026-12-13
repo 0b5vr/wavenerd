@@ -2,25 +2,17 @@ import 'symbol-observable';
 
 import { SETTINGSMAN, type Settings } from './SettingsManager';
 import { App } from './view/components/App';
-import { AudioDestinationRouter } from './audio/AudioDestinationRouter';
-import { CueMixer } from './audio/CueMixer';
+import { AudioDestinationRouter, CueMixer, DCRemovalNode, FirstOrderFilterNode, HardClipNode, LookaheadLimiterNode, Mixer, Reverb, TimeDomainDataProbeNode } from '@0b5vr/wavenerd-mixer';
 import { MIDIMAN } from './MIDIManager';
-import { Mixer } from './audio/Mixer';
-import { Reverb } from './audio/Reverb';
 import { WavenerdClock, WavenerdDeck, WavenerdTextureStore } from '@0b5vr/wavenerd-deck';
 import { createRoot } from 'react-dom/client';
 import { Recorder } from './audio/Recorder';
 import { WavRecorderNode } from './audio/WavRecorderNode';
 import { FullscreenManager } from './FullscreenManager';
-import { TimeDomainDataProbeNode } from './audio/TimeDomainDataProbeNode';
-import { DCRemovalNode } from './audio/DCRemovalNode';
-import { HardClipNode } from './audio/HardClipNode';
 import { FrameEmitter } from './FrameEmitter';
-import { FirstOrderFilterNode } from './audio/FirstOrderFilterNode';
 import { StorageManager } from './StorageManager';
 import { loadFileAsImage } from './utils/loadFileAsImage';
 import { pathToAssetName } from './utils/pathToAssetName';
-import { LookaheadLimiterNode } from './audio/LookaheadLimiterNode';
 import './index.css';
 
 // == setup ========================================================================================

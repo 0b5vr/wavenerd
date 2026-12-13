@@ -1,7 +1,7 @@
 import { Pane } from 'tweakpane';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { visualizerWindowDefaultParams } from './visualizerWindowDefaultParams';
-import { ANALYSER_TIME_DOMAIN_SIZE } from '../../../audio/constants';
+import { ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 
 /**
  * tweakpane style element is not loaded into the visualizer window

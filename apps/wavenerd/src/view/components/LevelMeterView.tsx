@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import styles from './LevelMeter.module.css';
 import { useFrame } from '../utils/useFrame';
 import { useCallback, useRef } from 'react';
-import { type LevelMeter } from '../../audio/LevelMeter';
+import { type LevelMeter } from '@0b5vr/wavenerd-mixer';
 
 export function LevelMeterView({
   levelMeter,

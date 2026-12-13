@@ -1,4 +1,4 @@
-import { ANALYSER_FREQUENCY_SIZE } from '../../audio/constants';
+import { ANALYSER_FREQUENCY_SIZE } from '@0b5vr/wavenerd-mixer';
 import colorFrag from './color.frag?raw';
 import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';

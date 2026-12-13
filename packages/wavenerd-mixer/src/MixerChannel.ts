@@ -1,4 +1,4 @@
-import { Observable } from '../utils/Observable';
+import { Observable } from './utils/Observable';
 import { type MixerEQ, type MixerEQChangeEvent } from './MixerEQ';
 import { MixerEQIsolator } from './MixerEQIsolator';
 import { MixerEQNone } from './MixerEQNone';

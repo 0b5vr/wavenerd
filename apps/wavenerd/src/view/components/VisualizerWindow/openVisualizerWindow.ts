@@ -1,5 +1,5 @@
 import style from './style.css?raw';
-import { type Analyser } from '../../../audio/Analyser';
+import { type Analyser } from '@0b5vr/wavenerd-mixer';
 import { VisualizerWindowProxy } from './VisualizerWindowProxy';
 import { setupVisualizerWindowGUI } from './setupVisualizerWindowGUI';
 import { type FrameEmitter } from '../../../FrameEmitter';

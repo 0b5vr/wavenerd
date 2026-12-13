@@ -1,4 +1,4 @@
-import { type Analyser } from '../../../audio/Analyser';
+import { type Analyser } from '@0b5vr/wavenerd-mixer';
 import VisualizerWindowWorker from './VisualizerWindowWorker.worker.ts?worker';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { type VisualizerWindowRequestData } from './VisualizerWindowRequestData';

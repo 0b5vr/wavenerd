@@ -1,6 +1,5 @@
 import { Observable } from './utils/Observable';
-import { type MixerEQMode, type MixerFilterMode } from './audio/MixerChannel';
-import { type MasterLimiterModeType, type XFaderModeType } from './audio/Mixer';
+import { type MasterLimiterModeType, type MixerEQMode, type MixerFilterMode, type XFaderModeType } from '@0b5vr/wavenerd-mixer';
 import { migrateSettingsManagerStorage } from './migrateSettingsManagerStorage';
 import { throttle } from 'throttle-debounce';
 import { type StorageManager } from './StorageManager';
