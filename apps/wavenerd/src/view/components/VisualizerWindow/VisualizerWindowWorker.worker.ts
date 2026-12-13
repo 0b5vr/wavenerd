@@ -1,3 +1,4 @@
+import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 import { Visualizer } from '../../visualizers/Visualizer';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { type VisualizerWindowRequestData } from './VisualizerWindowRequestData';
@@ -31,7 +32,10 @@ self.onmessage = (event: MessageEvent<VisualizerWindowRequestData>) => {
 function handleInit(message: VisualizerWindowRequestData & { type: 'init' }): void {
   const { canvas } = message;
 
-  visualizer = new Visualizer(canvas as unknown as HTMLCanvasElement);
+  visualizer = new Visualizer(canvas, {
+    timeDomainSize: ANALYSER_TIME_DOMAIN_SIZE,
+    frequencySize: ANALYSER_FREQUENCY_SIZE,
+  });
   setParams(params);
 }
 

@@ -4,7 +4,6 @@ import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
 import waveformVert from './waveform.vert?raw';
-import { ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
 
 const DRAW_LENGTH = 4096;
@@ -16,6 +15,8 @@ export class VisualizerWaveform {
   public color: [number, number, number, number];
   public scale: number;
   public windowWidth: number;
+
+  private readonly __bufferSize: number;
   private readonly __buffer: WebGLBuffer;
   private readonly __program: WebGLProgram;
   private readonly __locations: {
@@ -27,8 +28,12 @@ export class VisualizerWaveform {
 
   private readonly __textureL: WebGLTexture;
 
-  constructor(gl: WebGL2RenderingContext) {
+  /**
+   * @param bufferSize The length of the time domain data given to {@link setData}.
+   */
+  constructor(gl: WebGL2RenderingContext, bufferSize: number) {
     this.gl = gl;
+    this.__bufferSize = bufferSize;
 
     const array = new Float32Array(DRAW_LENGTH);
     for (let i = 0; i < DRAW_LENGTH; i++) {
@@ -49,7 +54,7 @@ export class VisualizerWaveform {
     this.mode = 'none';
     this.color = [1.0, 1.0, 1.0, 1.0];
     this.scale = 0.8;
-    this.windowWidth = ANALYSER_TIME_DOMAIN_SIZE;
+    this.windowWidth = bufferSize;
   }
 
   public setData(data: Float32Array): void {
@@ -94,7 +99,7 @@ export class VisualizerWaveform {
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
     gl.uniform1f(this.__locations.scale, this.scale);
-    gl.uniform1f(this.__locations.bufferSize, ANALYSER_TIME_DOMAIN_SIZE);
+    gl.uniform1f(this.__locations.bufferSize, this.__bufferSize);
     gl.uniform4fv(this.__locations.color, this.color);
     gl.uniform1i(this.__locations.samplerL, 0);
 

@@ -1,12 +1,9 @@
-import { ANALYSER_FREQUENCY_SIZE } from '@0b5vr/wavenerd-mixer';
 import colorFrag from './color.frag?raw';
 import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
 import spectrumVert from './spectrum.vert?raw';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
-
-const BUFFER_LENGTH = ANALYSER_FREQUENCY_SIZE;
 
 export class VisualizerSpectrum {
   public readonly gl: WebGL2RenderingContext;
@@ -15,6 +12,7 @@ export class VisualizerSpectrum {
   public color: [ number, number, number, number ];
   public scale: number;
 
+  private readonly __bufferSize: number;
   private readonly __buffer: WebGLBuffer;
   private readonly __program: WebGLProgram;
   private readonly __locations: {
@@ -26,12 +24,16 @@ export class VisualizerSpectrum {
 
   private readonly __textureL: WebGLTexture;
 
-  public constructor(gl: WebGL2RenderingContext) {
+  /**
+   * @param bufferSize The length of the frequency domain data given to {@link setData}.
+   */
+  public constructor(gl: WebGL2RenderingContext, bufferSize: number) {
     this.gl = gl;
+    this.__bufferSize = bufferSize;
 
-    const array = new Float32Array(BUFFER_LENGTH);
-    for (let i = 0; i < BUFFER_LENGTH; i++) {
-      array[i] = i / (BUFFER_LENGTH - 1);
+    const array = new Float32Array(bufferSize);
+    for (let i = 0; i < bufferSize; i++) {
+      array[i] = i / (bufferSize - 1);
     }
     this.__buffer = glCreateBuffer(gl, array);
 
@@ -58,7 +60,7 @@ export class VisualizerSpectrum {
       gl.TEXTURE_2D, // target
       0, // level
       gl.R32F, // internalformat
-      ANALYSER_FREQUENCY_SIZE, // width
+      this.__bufferSize, // width
       1, // height
       0, // border
       gl.RED, // format
@@ -85,14 +87,14 @@ export class VisualizerSpectrum {
     gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-    gl.uniform1f(this.__locations.bufferSize, ANALYSER_FREQUENCY_SIZE);
+    gl.uniform1f(this.__locations.bufferSize, this.__bufferSize);
     gl.uniform4f(this.__locations.color, ...this.color);
     gl.uniform1f(this.__locations.scale, this.scale);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.__textureL);
     gl.uniform1i(this.__locations.samplerL, 0);
 
-    gl.drawArrays(gl.LINE_STRIP, 0, BUFFER_LENGTH);
+    gl.drawArrays(gl.LINE_STRIP, 0, this.__bufferSize);
 
     if (this.mode === 'crisp-line') {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

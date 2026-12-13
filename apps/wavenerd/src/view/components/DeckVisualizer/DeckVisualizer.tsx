@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useVectorscope } from './useVectorscope';
-import { type Analyser } from '@0b5vr/wavenerd-mixer';
+import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE, type Analyser } from '@0b5vr/wavenerd-mixer';
 import { Visualizer } from '../../visualizers/Visualizer';
 import { useSpectrum } from './useSpectrum';
 import { useOscilloscope } from './useOscilloscope';
@@ -23,7 +23,10 @@ export function DeckVisualizer({
     if (canvas == null) { return; }
 
     // init / set visualizer
-    const visualizer = new Visualizer(canvas);
+    const visualizer = new Visualizer(canvas, {
+      timeDomainSize: ANALYSER_TIME_DOMAIN_SIZE,
+      frequencySize: ANALYSER_FREQUENCY_SIZE,
+    });
     setVisualizer(visualizer);
 
     // handle resize
