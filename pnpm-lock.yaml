@@ -208,6 +208,9 @@ importers:
       '@0b5vr/wavenerd-mixer':
         specifier: workspace:*
         version: link:../../packages/wavenerd-mixer
+      '@0b5vr/wavenerd-visualizer':
+        specifier: workspace:*
+        version: link:../../packages/wavenerd-visualizer
       '@codemirror/commands':
         specifier: ^6.8.0
         version: 6.10.3
@@ -330,6 +333,18 @@ importers:
         version: 6.0.3
 
   packages/wavenerd-mixer:
+    devDependencies:
+      '@0b5vr/experimental':
+        specifier: ^0.9.10
+        version: 0.9.10
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.3
+        version: 8.0.13(@types/node@24.12.4)(esbuild@0.28.2)(jiti@2.7.0)
+
+  packages/wavenerd-visualizer:
     devDependencies:
       '@0b5vr/experimental':
         specifier: ^0.9.10

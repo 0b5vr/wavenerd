@@ -1,5 +1,5 @@
-import blitFrag from './blit.frag?raw';
-import blitVert from './blit.vert?raw';
+import blitFrag from './shaders/blit.frag?raw';
+import blitVert from './shaders/blit.vert?raw';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
 

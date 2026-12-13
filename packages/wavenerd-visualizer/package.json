@@ -1,0 +1,20 @@
+{
+  "name": "@0b5vr/wavenerd-visualizer",
+  "description": "The audio visualizer for Wavenerd",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "author": "0b5vr",
+  "license": "MIT",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@0b5vr/experimental": "^0.9.10",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.3"
+  }
+}

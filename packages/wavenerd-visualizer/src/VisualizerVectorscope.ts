@@ -1,8 +1,8 @@
-import colorFrag from './color.frag?raw';
+import colorFrag from './shaders/color.frag?raw';
 import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
-import vectorscopeVert from './vectorscope.vert?raw';
+import vectorscopeVert from './shaders/vectorscope.vert?raw';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
 
 const DRAW_LENGTH = 4096;

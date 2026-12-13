@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useVectorscope } from './useVectorscope';
 import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE, type Analyser } from '@0b5vr/wavenerd-mixer';
-import { Visualizer } from '../../visualizers/Visualizer';
+import { Visualizer } from '@0b5vr/wavenerd-visualizer';
 import { useSpectrum } from './useSpectrum';
 import { useOscilloscope } from './useOscilloscope';
 import { StuffContext } from '../../StuffContext';

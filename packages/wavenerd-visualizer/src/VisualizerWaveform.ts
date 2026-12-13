@@ -1,9 +1,9 @@
 import { lerp } from '@0b5vr/experimental';
-import colorFrag from './color.frag?raw';
+import colorFrag from './shaders/color.frag?raw';
 import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
-import waveformVert from './waveform.vert?raw';
+import waveformVert from './shaders/waveform.vert?raw';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
 
 const DRAW_LENGTH = 4096;

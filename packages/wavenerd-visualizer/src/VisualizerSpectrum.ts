@@ -1,8 +1,8 @@
-import colorFrag from './color.frag?raw';
+import colorFrag from './shaders/color.frag?raw';
 import { glCreateBuffer } from './gl/glCreateBuffer';
 import { glCreateProgram } from './gl/glCreateProgram';
 import { glCreateTexture } from './gl/glCreateTexture';
-import spectrumVert from './spectrum.vert?raw';
+import spectrumVert from './shaders/spectrum.vert?raw';
 import { type VisualizerCrispFramebuffer } from './VisualizerCrispFramebuffer';
 
 export class VisualizerSpectrum {

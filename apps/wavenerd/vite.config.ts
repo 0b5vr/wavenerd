@@ -13,6 +13,7 @@ export default defineConfig({
     exclude: [
       '@0b5vr/wavenerd-deck',
       '@0b5vr/wavenerd-mixer',
+      '@0b5vr/wavenerd-visualizer',
     ],
   },
   plugins: [

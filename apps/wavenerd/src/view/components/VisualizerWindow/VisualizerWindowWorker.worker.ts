@@ -1,5 +1,5 @@
 import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
-import { Visualizer } from '../../visualizers/Visualizer';
+import { Visualizer } from '@0b5vr/wavenerd-visualizer';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { type VisualizerWindowRequestData } from './VisualizerWindowRequestData';
 import { visualizerWindowDefaultParams } from './visualizerWindowDefaultParams';
