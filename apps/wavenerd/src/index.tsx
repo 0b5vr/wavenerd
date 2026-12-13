@@ -2,7 +2,7 @@ import 'symbol-observable';
 
 import { SETTINGSMAN, type Settings } from './SettingsManager';
 import { App } from './view/components/App';
-import { AudioDestinationRouter, CueMixer, DCRemovalNode, FirstOrderFilterNode, HardClipNode, LookaheadLimiterNode, Mixer, Reverb, TimeDomainDataProbeNode } from '@0b5vr/wavenerd-mixer';
+import { AudioDestinationRouter, CueMixer, Mixer, Reverb, addWavenerdMixerModules } from '@0b5vr/wavenerd-mixer';
 import { MIDIMAN } from './MIDIManager';
 import { WavenerdClock, WavenerdDeck, WavenerdTextureStore } from '@0b5vr/wavenerd-deck';
 import { createRoot } from 'react-dom/client';
@@ -20,11 +20,7 @@ const audio = new AudioContext();
 audio.suspend();
 
 // install audio worklet modules
-await TimeDomainDataProbeNode.addModule(audio);
-await DCRemovalNode.addModule(audio);
-await HardClipNode.addModule(audio);
-await LookaheadLimiterNode.addModule(audio);
-await FirstOrderFilterNode.addModule(audio);
+await addWavenerdMixerModules(audio);
 await WavRecorderNode.addModule(audio);
 
 const master = audio.createGain();
