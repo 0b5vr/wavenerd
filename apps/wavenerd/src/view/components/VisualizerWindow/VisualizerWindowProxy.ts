@@ -1,4 +1,4 @@
-import { type Analyser } from '@0b5vr/wavenerd-mixer';
+import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE, type Analyser } from '@0b5vr/wavenerd-mixer';
 import VisualizerWindowWorker from './VisualizerWindowWorker.worker.ts?worker';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { type VisualizerWindowRequestData } from './VisualizerWindowRequestData';
@@ -21,6 +21,9 @@ export class VisualizerWindowProxy {
     this.__sendMessage({
       type: 'init',
       canvas: offscreenCanvas,
+      timeDomainSize: ANALYSER_TIME_DOMAIN_SIZE,
+      frequencySize: ANALYSER_FREQUENCY_SIZE,
+      params: this.params,
     }, [offscreenCanvas]);
   }
 

@@ -1,10 +1,7 @@
-import { ANALYSER_FREQUENCY_SIZE, ANALYSER_TIME_DOMAIN_SIZE } from '@0b5vr/wavenerd-mixer';
 import { Visualizer } from '@0b5vr/wavenerd-visualizer';
 import { type VisualizerWindowParams } from './VisualizerWindowParams';
 import { type VisualizerWindowRequestData } from './VisualizerWindowRequestData';
-import { visualizerWindowDefaultParams } from './visualizerWindowDefaultParams';
 
-let params = structuredClone(visualizerWindowDefaultParams);
 let visualizer: Visualizer | null = null;
 
 self.onmessage = (event: MessageEvent<VisualizerWindowRequestData>) => {
@@ -30,12 +27,9 @@ self.onmessage = (event: MessageEvent<VisualizerWindowRequestData>) => {
 };
 
 function handleInit(message: VisualizerWindowRequestData & { type: 'init' }): void {
-  const { canvas } = message;
+  const { canvas, timeDomainSize, frequencySize, params } = message;
 
-  visualizer = new Visualizer(canvas, {
-    timeDomainSize: ANALYSER_TIME_DOMAIN_SIZE,
-    frequencySize: ANALYSER_FREQUENCY_SIZE,
-  });
+  visualizer = new Visualizer(canvas, { timeDomainSize, frequencySize });
   setParams(params);
 }
 
@@ -140,8 +134,7 @@ function setParams(params: VisualizerWindowParams): void {
 function handleSetParams(message: VisualizerWindowRequestData & { type: 'setParams' }): void {
   if (!visualizer) return;
 
-  params = message.params;
-  setParams(params);
+  setParams(message.params);
 }
 
 function handleResize(message: VisualizerWindowRequestData & { type: 'resize' }): void {
