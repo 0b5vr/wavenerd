@@ -16,12 +16,10 @@ export class VisualizerWaveform {
   public scale: number;
   public windowWidth: number;
 
-  private readonly __bufferSize: number;
   private readonly __buffer: WebGLBuffer;
   private readonly __program: WebGLProgram;
   private readonly __locations: {
     scale: WebGLUniformLocation;
-    bufferSize: WebGLUniformLocation;
     color: WebGLUniformLocation;
     samplerL: WebGLUniformLocation;
   };
@@ -33,7 +31,6 @@ export class VisualizerWaveform {
    */
   constructor(gl: WebGL2RenderingContext, bufferSize: number) {
     this.gl = gl;
-    this.__bufferSize = bufferSize;
 
     const array = new Float32Array(DRAW_LENGTH);
     for (let i = 0; i < DRAW_LENGTH; i++) {
@@ -44,7 +41,6 @@ export class VisualizerWaveform {
     this.__program = glCreateProgram(gl, waveformVert, colorFrag);
     this.__locations = {
       scale: gl.getUniformLocation(this.__program, 'scale')!,
-      bufferSize: gl.getUniformLocation(this.__program, 'bufferSize')!,
       color: gl.getUniformLocation(this.__program, 'color')!,
       samplerL: gl.getUniformLocation(this.__program, 'samplerL')!,
     };
@@ -99,7 +95,6 @@ export class VisualizerWaveform {
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
     gl.uniform1f(this.__locations.scale, this.scale);
-    gl.uniform1f(this.__locations.bufferSize, this.__bufferSize);
     gl.uniform4fv(this.__locations.color, this.color);
     gl.uniform1i(this.__locations.samplerL, 0);
 
