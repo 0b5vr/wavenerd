@@ -96,7 +96,6 @@ export class VisualizerWaveform {
 
     gl.uniform1f(this.__locations.scale, this.scale);
     gl.uniform4fv(this.__locations.color, this.color);
-    gl.uniform1i(this.__locations.samplerL, 0);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.__textureL);
